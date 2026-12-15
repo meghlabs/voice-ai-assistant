@@ -1,1 +1,101 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MeghLabs Voice AI Assistant</title><style>body{font-family:system-ui;background:#07122e;color:#fff;margin:0;padding:24px;text-align:center}.wrap{max-width:700px;margin:auto}button{padding:16px 28px;border-radius:999px;border:0;background:#0ea5b7;color:#fff;font-size:18px;font-weight:800;cursor:pointer}#out{background:rgba(255,255,255,.1);border-radius:16px;padding:20px;min-height:120px;margin:20px 0;font-size:19px}</style></head><body><div class="wrap"><h1>🎙️ MeghLabs Voice AI</h1><p>বাংলায় কথা বলো, আমি শুনে উত্তর দেবো।</p><div id="out">মাইক বাটনে চাপ দিয়ে কথা বলো...</div><button onclick="listen()">🎤 কথা বলো</button></div><script>function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById('out').textContent='এই ব্রাউজারে ভয়েস চলবে না। Chrome ব্যবহার করো।';return}const r=new SR();r.lang='bn-BD';r.onresult=e=>{const t=e.results[0][0].transcript;const reply='তুমি বললে: '+t;document.getElementById('out').textContent=reply;const u=new SpeechSynthesisUtterance(reply);u.lang='bn-BD';speechSynthesis.speak(u)};r.onerror=e=>document.getElementById('out').textContent='Error: '+e.error;r.start()}</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeghLabs Voice AI Assistant</title>
+<style>
+body{font-family:system-ui;background:#07122e;color:#fff;margin:0;padding:24px;text-align:center}
+.wrap{max-width:700px;margin:auto}
+button{padding:14px 24px;border-radius:999px;border:0;background:#0ea5b7;color:#fff;font-size:17px;font-weight:800;cursor:pointer;margin:6px}
+button.ghost{background:rgba(255,255,255,.14);font-size:15px;padding:12px 18px}
+input,select{padding:12px;border-radius:10px;border:0;font-size:15px;margin:6px;box-sizing:border-box}
+#out{background:rgba(255,255,255,.1);border-radius:16px;padding:20px;min-height:100px;margin:20px 0;font-size:19px;white-space:pre-wrap;word-break:break-word}
+#history{text-align:left;opacity:.9;font-size:15px}
+#history div{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 14px;margin:8px 0;word-break:break-word}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🎙️ MeghLabs Voice AI</h1>
+<p>বাংলায় কথা বলো, আমি শুনে উত্তর দেবো। লিখেও পাঠাতে পারো।</p>
+<div id="out">মাইক বাটনে চাপ দিয়ে কথা বলো...</div>
+<div class="row">
+<button id="micBtn" onclick="listen()">🎤 কথা বলো</button>
+<button class="ghost" onclick="stopSpeak()">⏹ থামাও</button>
+<select id="lang" onchange="saveLang()">
+<option value="bn-BD">বাংলা</option>
+<option value="en-US">English</option>
+</select>
+</div>
+<div class="row">
+<input id="text" placeholder="এখানে লেখো..." style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')sendText()">
+<button class="ghost" onclick="sendText()">পাঠাও</button>
+</div>
+<div id="history"></div>
+</div>
+<script>
+let recog=null,listening=false;
+document.getElementById('lang').value=localStorage.getItem('meghlabs-voice-lang')||'bn-BD';
+function saveLang(){localStorage.setItem('meghlabs-voice-lang',document.getElementById('lang').value)}
+function lang(){return document.getElementById('lang').value}
+function show(s){document.getElementById('out').textContent=s}
+function addHistory(s){
+  const d=document.createElement('div');d.textContent=s;
+  const h=document.getElementById('history');
+  h.insertBefore(d,h.firstChild);
+  while(h.children.length>10)h.removeChild(h.lastChild);
+}
+function speak(s){
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(s);
+    u.lang=lang();speechSynthesis.speak(u);
+  }catch(e){}
+}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}show('থামানো হয়েছে।')}
+function answer(t){
+  const low=t.toLowerCase();
+  let reply;
+  if(low.indexOf('সময়')>-1||low.indexOf('time')>-1||low.indexOf('কয়টা বাজে')>-1){
+    reply='এখন সময় '+new Date().toLocaleTimeString(lang()==='bn-BD'?'bn-BD':'en-US');
+  }else if(low.indexOf('তারিখ')>-1||low.indexOf('date')>-1||low.indexOf('আজ')>-1){
+    reply='আজ '+new Date().toLocaleDateString(lang()==='bn-BD'?'bn-BD':'en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  }else if(low.indexOf('নাম')>-1||low.indexOf('your name')>-1){
+    reply='আমি MeghLabs Voice AI.';
+  }else if(low.indexOf('সালাম')>-1||low.indexOf('hello')>-1||low.indexOf('hi')>-1){
+    reply='আসসালামু আলাইকুম! কিভাবে সাহায্য করতে পারি?';
+  }else{
+    reply='তুমি বললে: '+t;
+  }
+  show(reply);
+  addHistory('তুমি: '+t+'\nআমি: '+reply);
+  speak(reply);
+}
+function sendText(){
+  const box=document.getElementById('text');
+  const t=box.value.trim();if(!t)return;
+  box.value='';answer(t);
+}
+function listen(){
+  if(listening&&recog){recog.stop();return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){show('এই ব্রাউজারে ভয়েস চলবে না। Chrome ব্যবহার করো, অথবা নিচে লিখে পাঠাও।');return}
+  recog=new SR();
+  recog.lang=lang();
+  recog.interimResults=false;
+  const btn=document.getElementById('micBtn');
+  recog.onstart=function(){listening=true;btn.textContent='⏺ শুনছি... থামাতে চাপ দাও';show('শুনছি... কথা বলো')};
+  recog.onresult=function(e){answer(e.results[0][0].transcript)};
+  recog.onerror=function(e){
+    if(e.error==='not-allowed')show('মাইকের অনুমতি দাও, তারপর আবার চেষ্টা করো।');
+    else if(e.error==='no-speech')show('কিছু শুনতে পাইনি। আবার কথা বলো।');
+    else show('Error: '+e.error);
+  };
+  recog.onend=function(){listening=false;btn.textContent='🎤 কথা বলো'};
+  recog.start();
+}
+</script>
+</body>
+</html>
